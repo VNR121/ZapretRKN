@@ -1,5 +1,2 @@
 # Список ваших доменов. По одному на строку.
-# Пример:
-domain.example.abc
-blink.new
-openrouter.ai
+www.virustotal.com

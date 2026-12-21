@@ -1,6 +1,5 @@
 ﻿# update_engine.ps1
 $ErrorActionPreference = "Stop"
-
 $root      = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $binDir    = Join-Path $root "bin"
 $backupDir = Join-Path $root "utils\backup"
@@ -12,13 +11,14 @@ try { $release = Invoke-RestMethod -Uri $apiUrl -Headers @{ "User-Agent" = "Zapr
 catch { Write-Host "[ОШИБКА] $_"; exit 1 }
 
 $tag   = $release.tag_name
-$asset = $release.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+$safeTag = $tag -replace '[\\/:*?"<>|]', '_'
+$asset = @($release.assets) | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
 if (-not $asset) { Write-Host "[ОШИБКА] Нет ZIP"; exit 1 }
 
 Write-Host "Релиз: $tag"
 
-$tempZip = Join-Path $env:TEMP "zapret_engine_$tag.zip"
-$tempDir = Join-Path $env:TEMP "zapret_engine_$tag"
+$tempZip = Join-Path $env:TEMP "zapret_engine_$safeTag.zip"
+$tempDir = Join-Path $env:TEMP "zapret_engine_$safeTag"
 $staging = Join-Path $root "bin_staging"
 if (Test-Path $tempZip) { Remove-Item $tempZip -Force }
 if (Test-Path $tempDir) { Remove-Item $tempDir -Recurse -Force }
@@ -42,7 +42,6 @@ try {
         }
     }
 
-    # --- Стадирование: собираем новый bin рядом, НЕ трогая рабочий ---
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
     Copy-Item -Path (Join-Path $newBin.FullName "*") -Destination $staging -Recurse -Force
 
@@ -51,14 +50,10 @@ try {
         if (-not (Test-Path (Join-Path $staging $r))) { $stageOk = $false }
     }
     if (-not $stageOk) {
-        Get-ChildItem -Path $staging -ErrorAction SilentlyContinue | Select-Object Name | ForEach-Object {
-            Write-Host "  - $($_.Name)"
-        }
-        Write-Host "[ОШИБКА] Стадирование не удалось. Содержимое выше."
+        Write-Host "[ОШИБКА] Стадирование не удалось."
         exit 1
     }
 
-    # --- Бэкап старого bin (до удаления!) ---
     $backup = $null
     if (Test-Path $binDir) {
         if (-not (Test-Path $backupDir)) { New-Item -ItemType Directory -Path $backupDir | Out-Null }
@@ -68,7 +63,6 @@ try {
         Write-Host "Бэкап: $backup"
     }
 
-    # --- Обмен: удаляем старый ТОЛЬКО после успешного стадирования ---
     $swapOk = $true
     try {
         if (Test-Path $binDir) { Remove-Item -Path $binDir -Recurse -Force -ErrorAction Stop }
@@ -82,11 +76,16 @@ try {
     }
 
     if (-not $swapOk) {
-        # --- Откат: восстанавливаем старый bin из бэкапа ---
         if ($backup -and (Test-Path $backup)) {
-            Remove-Item -Path $binDir -Recurse -Force -ErrorAction SilentlyContinue
-            Copy-Item -Path $backup -Destination $binDir -Recurse -Force
-            Write-Host "[ОТКАТ] Старый движок восстановлен из бэкапа."
+            if (Test-Path $binDir) { 
+                Remove-Item -Path $binDir -Recurse -Force -ErrorAction SilentlyContinue 
+            }
+            if (-not (Test-Path $binDir)) {
+                Copy-Item -Path $backup -Destination $binDir -Recurse -Force
+                Write-Host "[ОТКАТ] Старый движок восстановлен из бэкапа."
+            } else {
+                Write-Host "[ОШИБКА] Не удалось удалить сломанную папку для отката."
+            }
         } else {
             Write-Host "[ОШИБКА] Откат невозможен: бэкапа нет."
         }

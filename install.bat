@@ -1,5 +1,6 @@
 @echo off
 chcp 65001 > nul
+setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 :: --- Самоэлевация через UAC ---
@@ -63,7 +64,6 @@ if not exist "%TARGET_BAT%" (
     exit /b 1
 )
 
-:: run_hidden.vbs обязателен для скрытого запуска (ярлык + автозагрузка)
 if not exist "%RUN_HIDDEN%" (
     echo [ОШИБКА] Не найден "%RUN_HIDDEN%"
     echo Без него обход будет запускаться в видимом окне.
@@ -79,7 +79,7 @@ if not exist "%ICON%" (
     set "ICON=shell32.dll,137"
 )
 
-:: --- Шаг 4: Создание ярлыка (идемпотентно: старый удаляется) ---
+:: --- Шаг 4: Создание ярлыка через wscript + run_hidden.vbs (скрытый запуск) ---
 echo Создание ярлыка...
 
 set "PS1=%TEMP%\zapret_make_shortcut.ps1"
@@ -89,8 +89,8 @@ set "PS1=%TEMP%\zapret_make_shortcut.ps1"
 >> "%PS1%" echo if (Test-Path $lnkPath) { Remove-Item $lnkPath -Force }
 >> "%PS1%" echo $ws = New-Object -ComObject WScript.Shell
 >> "%PS1%" echo $sc = $ws.CreateShortcut($lnkPath)
->> "%PS1%" echo $sc.TargetPath = "$env:SystemRoot\System32\cmd.exe"
->> "%PS1%" echo $sc.Arguments = '/c ""%~dp0general.bat""'
+>> "%PS1%" echo $sc.TargetPath = "$env:SystemRoot\System32\wscript.exe"
+>> "%PS1%" echo $sc.Arguments = '"%~dp0utils\scripts\run_hidden.vbs" "%~dp0general.bat"'
 >> "%PS1%" echo $sc.WorkingDirectory = '%~dp0'
 >> "%PS1%" echo $sc.IconLocation = '%ICON%'
 >> "%PS1%" echo $sc.Description = 'ZapretRKN DPI bypass'
@@ -136,7 +136,7 @@ if "%AUTOSTART_FLAG%"=="1" (
     )
 ) else (
     echo Удаление задачи автозагрузки ^(если была^)...
-    powershell -NoProfile -Command "Unregister-ScheduledTask -TaskName 'ZapretRKN' -Confirm:$false -ErrorAction SilentlyContinue" >nul 2>&1
+    powershell -NoProfile -Command "Unregister-ScheduledTask -TaskName 'ZapretRKN' -Confirm:`$false -ErrorAction SilentlyContinue" >nul 2>&1
 )
 
 :: --- Шаг 6: Проверка ярлыка ---
