@@ -117,3 +117,6 @@ fbcdn.net
 z-p42-chat-e2ee-ig.facebook.com
 mqtt-ig-p4.facebook.com
 z-p42-chat-e2ee-ig-fallback.facebook.com
+www.virustotal.com
+github.com
+vk.ru

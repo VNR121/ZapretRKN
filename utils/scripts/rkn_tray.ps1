@@ -12,7 +12,7 @@ try {
     try { $acquired = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $acquired = $true }
     if (-not $acquired) { exit }
 
-    $script:appVersion   = "1.3"
+    $script:appVersion   = "1.3.1"
     $script:scriptDir    = $PSScriptRoot
     $script:scriptPath   = Join-Path $script:scriptDir "rkn_tray.ps1"
     $script:utilsDir     = Split-Path -Parent $script:scriptDir
@@ -703,3 +703,4 @@ Register-ScheduledTask -TaskName 'ZapretRKN' -Action `$action -Trigger `$trigger
 } catch {
     $_ | Out-File -Append -Encoding UTF8 $logPath
 }
+
