@@ -12,7 +12,7 @@ try {
     try { $acquired = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $acquired = $true }
     if (-not $acquired) { exit }
 
-    $script:appVersion   = "1.3.1"
+    $script:appVersion   = "1.3.2"
     $script:scriptDir    = $PSScriptRoot
     $script:scriptPath   = Join-Path $script:scriptDir "rkn_tray.ps1"
     $script:utilsDir     = Split-Path -Parent $script:scriptDir

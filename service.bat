@@ -1,6 +1,6 @@
-﻿@echo off
+@echo off
 chcp 65001 > nul
-set "LOCAL_VERSION=1.3.1.1.1"
+set "LOCAL_VERSION=1.3.2"
 
 if "%~1"=="status_zapret" (
     call :test_service zapret soft
@@ -29,9 +29,9 @@ if "%~1"=="reinstall_from_general" (
 
 if "%1"=="admin" (
     call :load_user_lists
-    echo Р—Р°РїСѓС‰РµРЅРѕ СЃ РїСЂР°РІР°РјРё Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°
+    echo Запущено с правами администратора
 ) else (
-    echo Р—Р°РїСЂРѕСЃ РїСЂР°РІ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°...
+    echo Запрос прав администратора...
     powershell -NoProfile -Command "Start-Process 'cmd.exe' -ArgumentList '/c \"\"%~f0\" admin\"' -Verb RunAs"
     exit
 )
@@ -53,33 +53,33 @@ echo.
 echo   ZapretRKN Manager v!LOCAL_VERSION!
 echo.  !CurrentStrategy!
 echo   ----------------------------------------
-echo   :: РЎР›РЈР–Р‘Рђ
+echo   :: СЛУЖБА
 sc query "zapret" >nul 2>&1
-if errorlevel 1 ( echo      1. РЈСЃС‚Р°РЅРѕРІРёС‚СЊ СЃР»СѓР¶Р±Сѓ ) else ( echo      1. РџРµСЂРµСѓСЃС‚Р°РЅРѕРІРёС‚СЊ СЃР»СѓР¶Р±Сѓ )
-echo      2. РЈРґР°Р»РёС‚СЊ СЃР»СѓР¶Р±С‹
-echo      3. РџСЂРѕРІРµСЂРёС‚СЊ СЃС‚Р°С‚СѓСЃ
+if errorlevel 1 ( echo      1. Установить службу ) else ( echo      1. Переустановить службу )
+echo      2. Удалить службы
+echo      3. Проверить статус
 echo.
-echo   :: РќРђРЎРўР РћР™РљР
+echo   :: НАСТРОЙКИ
 echo      4. Game Filter            [!GameFilterStatus!]
-echo      5. Р¤РёР»СЊС‚СЂ IPSet           [!IPsetStatus!]
-echo      6. РђРІС‚Рѕ-РїСЂРѕРІРµСЂРєР°          [!CheckUpdatesStatus!]
+echo      5. Фильтр IPSet           [!IPsetStatus!]
+echo      6. Авто-проверка          [!CheckUpdatesStatus!]
 echo      7. YouTube WS             [!YoutubeWSDisplay!]
-echo      8. Р—Р°РјРµРЅР° Р°РєС‚РёРІРЅС‹С… С„РµР№РєРѕРІ
+echo      8. Замена активных фейков
 echo.
-echo   :: РћР‘РќРћР’Р›Р•РќРРЇ
-echo      9. РћР±РЅРѕРІРёС‚СЊ IP-Р»РёСЃС‚
-echo      10. РћР±РЅРѕРІРёС‚СЊ С„Р°Р№Р» hosts
-echo      11. РџСЂРѕРІРµСЂРёС‚СЊ РѕР±РЅРѕРІР»РµРЅРёСЏ
+echo   :: ОБНОВЛЕНИЯ
+echo      9. Обновить IP-лист
+echo      10. Обновить файл hosts
+echo      11. Проверить обновления
 echo.
-echo   :: РРќРЎРўР РЈРњР•РќРўР«
-echo      12. Р”РёР°РіРЅРѕСЃС‚РёРєР°
-echo      13. РўРµСЃС‚С‹
-echo      14. РђРІС‚РѕРїРѕРґР±РѕСЂ СЃС‚СЂР°С‚РµРіРёРё
+echo   :: ИНСТРУМЕНТЫ
+echo      12. Диагностика
+echo      13. Тесты
+echo      14. Автоподбор стратегии
 echo   ----------------------------------------
-echo      0. Р’С‹С…РѕРґ
+echo      0. Выход
 echo.
 
-set /p "menu_choice=   Р’С‹Р±РµСЂРёС‚Рµ РїСѓРЅРєС‚ (0-14): "
+set /p "menu_choice=   Выберите пункт (0-14): "
 if "%menu_choice%"=="1" goto service_install
 if "%menu_choice%"=="2" goto service_remove
 if "%menu_choice%"=="3" goto service_status
@@ -102,7 +102,7 @@ goto menu
 set "LISTS_PATH=%~dp0lists\"
 if not exist "%LISTS_PATH%" mkdir "%LISTS_PATH%"
 if not exist "%LISTS_PATH%ipset-exclude-user.txt" ( echo 203.0.113.113/32>"%LISTS_PATH%ipset-exclude-user.txt" )
-if not exist "%LISTS_PATH%list-general-user.txt" ( >"%LISTS_PATH%list-general-user.txt" echo # РќРµ РѕСЃС‚Р°РІР»СЏР№С‚Рµ СЌС‚РѕС‚ С„Р°Р№Р» РїСѓСЃС‚С‹Рј & echo domain.example.abc>>"%LISTS_PATH%list-general-user.txt" )
+if not exist "%LISTS_PATH%list-general-user.txt" ( >"%LISTS_PATH%list-general-user.txt" echo # Не оставляйте этот файл пустым & echo domain.example.abc>>"%LISTS_PATH%list-general-user.txt" )
 if not exist "%LISTS_PATH%list-exclude-user.txt" ( echo domain.example.abc>"%LISTS_PATH%list-exclude-user.txt" )
 exit /b
 
@@ -119,15 +119,15 @@ cls
 chcp 65001 > nul
 sc query "zapret" >nul 2>&1
 if !errorlevel!==0 (
-    for /f "tokens=2*" %%A in ('reg query "HKLM\System\CurrentControlSet\Services\zapret" /v zapret-discord-youtube 2^>nul') do echo РЈСЃС‚Р°РЅРѕРІР»РµРЅРЅР°СЏ СЃС‚СЂР°С‚РµРіРёСЏ: "%%B"
+    for /f "tokens=2*" %%A in ('reg query "HKLM\System\CurrentControlSet\Services\zapret" /v zapret-discord-youtube 2^>nul') do echo Установленная стратегия: "%%B"
 )
 call :test_service zapret
 call :test_service WinDivert
 echo:
 tasklist /FI "IMAGENAME eq winws2.exe" | find /I "winws2.exe" > nul
-if !errorlevel!==0 ( echo [OK] РћР±С…РѕРґ ^(winws2.exe^) Р РђР‘РћРўРђР•Рў. ) else ( 
+if !errorlevel!==0 ( echo [OK] Обход ^(winws2.exe^) РАБОТАЕТ. ) else ( 
     tasklist /FI "IMAGENAME eq winws.exe" | find /I "winws.exe" > nul
-    if !errorlevel!==0 ( echo [OK] РћР±С…РѕРґ ^(winws.exe^) Р РђР‘РћРўРђР•Рў. ) else ( echo [РћРЁРР‘РљРђ] РћР±С…РѕРґ РќР• СЂР°Р±РѕС‚Р°РµС‚. )
+    if !errorlevel!==0 ( echo [OK] Обход ^(winws.exe^) РАБОТАЕТ. ) else ( echo [ОШИБКА] Обход НЕ работает. )
 )
 pause
 goto menu
@@ -139,12 +139,12 @@ for /f "tokens=3 delims=: " %%A in ('sc query "%ServiceName%" ^| findstr /i "STA
 set "ServiceStatus=%ServiceStatus: =%"
 if "%ServiceStatus%"=="RUNNING" (
     if "%~2"=="soft" (
-        echo РЎР»СѓР¶Р±Р° "%ServiceName%" РЈР–Р• Р—РђРџРЈР©Р•РќРђ, РёСЃРїРѕР»СЊР·СѓР№С‚Рµ "РЈРґР°Р»РёС‚СЊ СЃР»СѓР¶Р±С‹", РµСЃР»Рё С…РѕС‚РёС‚Рµ Р·Р°РїСѓСЃС‚РёС‚СЊ standalone bat.
+        echo Служба "%ServiceName%" УЖЕ ЗАПУЩЕНА, используйте "Удалить службы", если хотите запустить standalone bat.
         exit /b
-    ) else ( echo РЎР»СѓР¶Р±Р° "%ServiceName%" СЂР°Р±РѕС‚Р°РµС‚. )
+    ) else ( echo Служба "%ServiceName%" работает. )
 ) else if "%ServiceStatus%"=="STOP_PENDING" (
-    echo( [!] %ServiceName% РІ СЃРѕСЃС‚РѕСЏРЅРёРё STOP_PENDING. Р’РѕР·РјРѕР¶РµРЅ РєРѕРЅС„Р»РёРєС‚.
-) else if not "%~2"=="soft" ( echo РЎР»СѓР¶Р±Р° "%ServiceName%" РќР• СЂР°Р±РѕС‚Р°РµС‚. )
+    echo( [!] %ServiceName% в состоянии STOP_PENDING. Возможен конфликт.
+) else if not "%~2"=="soft" ( echo Служба "%ServiceName%" НЕ работает. )
 exit /b
 
 :: REMOVE ==============================
@@ -158,7 +158,7 @@ goto menu
 :remove_service_soft
 set SRVCNAME=zapret
 sc query "!SRVCNAME!" >nul 2>&1
-if !errorlevel!==0 ( net stop %SRVCNAME% >nul 2>&1 & sc delete %SRVCNAME% >nul 2>&1 ) else ( echo РЎР»СѓР¶Р±Р° "%SRVCNAME%" РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅР°. )
+if !errorlevel!==0 ( net stop %SRVCNAME% >nul 2>&1 & sc delete %SRVCNAME% >nul 2>&1 ) else ( echo Служба "%SRVCNAME%" не установлена. )
 tasklist | findstr /I /L /C:"winws.exe" /C:"winws2.exe" > nul
 if !errorlevel!==0 ( taskkill /IM winws.exe /IM winws2.exe /F > nul 2>&1 )
 net stop "WinDivert" >nul 2>&1
@@ -172,7 +172,7 @@ exit /b
 cls
 chcp 65001 > nul
 cd /d "%~dp0"
-echo Р’С‹Р±РµСЂРёС‚Рµ С„Р°Р№Р» СЃС‚СЂР°С‚РµРіРёРё:
+echo Выберите файл стратегии:
 set "count=0"
 if exist "%~dp0strategies\" (
     for /f "delims=" %%F in ('dir /b /o:n "%~dp0strategies\*.bat" 2^>nul') do (
@@ -187,18 +187,18 @@ if exist "%~dp0general.bat" (
     set "file!count!=%~dp0general.bat"
 )
 if !count!==0 (
-    echo РќРµС‚ РґРѕСЃС‚СѓРїРЅС‹С… С„Р°Р№Р»РѕРІ СЃС‚СЂР°С‚РµРіРёР№.
+    echo Нет доступных файлов стратегий.
     pause
     goto menu
 )
-echo   0. РќР°Р·Р°Рґ
+echo   0. Назад
 echo.
 set "choice="
-set /p "choice=Р’РІРµРґРёС‚Рµ РЅРѕРјРµСЂ (0-!count!, РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ 0): "
+set /p "choice=Введите номер (0-!count!, по умолчанию 0): "
 if "!choice!"=="" ( set "choice=0" )
 if "!choice!"=="0" ( goto menu )
 set "selectedFile=!file%choice%!"
-if not defined selectedFile ( echo РќРµРІРµСЂРЅС‹Р№ РІС‹Р±РѕСЂ. & pause & goto menu )
+if not defined selectedFile ( echo Неверный выбор. & pause & goto menu )
 
 call :create_service_from_file "!selectedFile!"
 pause
@@ -264,7 +264,7 @@ for /f "usebackq tokens=*" %%a in ("!selectedFile!") do (
         set "args=!args! !line!"
     )
 )
-if not "!capture!"=="2" ( echo РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕС‡РёС‚Р°С‚СЊ РєРѕРјР°РЅРґСѓ РёР· "!selectedFile!". & exit /b 1 )
+if not "!capture!"=="2" ( echo Не удалось прочитать команду из "!selectedFile!". & exit /b 1 )
 if "!ENGINE!"=="winws2.exe" set "args=--chdir !args!"
 set "ARGS=!args:%QUOTE%=\%QUOTE%!"
 
@@ -278,13 +278,13 @@ sc description %SRVCNAME% "Zapret DPI bypass software"
 sc start %SRVCNAME%
 if errorlevel 1 (
     echo.
-    echo [РћРЁРР‘РљРђ] РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РїСѓСЃС‚РёС‚СЊ СЃР»СѓР¶Р±Сѓ. РџСЂРѕРІРµСЂСЊС‚Рµ, С‡С‚Рѕ РІСЃРµ С„Р°Р№Р»С‹ РЅР° РјРµСЃС‚Рµ.
+    echo [ОШИБКА] Не удалось запустить службу. Проверьте, что все файлы на месте.
     exit /b 1
 ) else (
     for %%F in ("!selectedFile!") do ( set "filename=%%~nF" )
     reg add "HKLM\System\CurrentControlSet\Services\zapret" /v zapret-discord-youtube /t REG_SZ /d "!filename!" /f
     echo.
-    echo РЎР»СѓР¶Р±Р° СѓСЃС‚Р°РЅРѕРІР»РµРЅР° РЅР° Р±Р°Р·Рµ "%~n1" ^(!ENGINE!^).
+    echo Служба установлена на базе "%~n1" ^(!ENGINE!^).
     exit /b 0
 )
 
@@ -293,17 +293,17 @@ if errorlevel 1 (
 chcp 65001 > nul
 cls
 if not exist "%~dp0strategies\" (
-    echo [РћРЁРР‘РљРђ] РџР°РїРєР° strategies РЅРµ РЅР°Р№РґРµРЅР°.
+    echo [ОШИБКА] Папка strategies не найдена.
     pause
     goto menu
 )
-echo   РђРІС‚РѕРїРѕРґР±РѕСЂ СЃС‚СЂР°С‚РµРіРёРё
+echo   Автоподбор стратегии
 echo   ----------------------------------------
 echo.
-echo РЎРєСЂРёРїС‚ РїСЂРѕРІРµСЂРёС‚ РІСЃРµ СЃС‚СЂР°С‚РµРіРёРё Рё РІС‹Р±РµСЂРµС‚ Р»СѓС‡С€СѓСЋ.
-echo Р’РќРРњРђРќРР•: РўРµРєСѓС‰Р°СЏ СЃР»СѓР¶Р±Р° Р±СѓРґРµС‚ РѕСЃС‚Р°РЅРѕРІР»РµРЅР° РЅР° 1-2 РјРёРЅСѓС‚С‹!
+echo Скрипт проверит все стратегии и выберет лучшую.
+echo ВНИМАНИЕ: Текущая служба будет остановлена на 1-2 минуты!
 echo.
-set /p "at_confirm=РџСЂРѕРґРѕР»Р¶РёС‚СЊ? (Y/N): "
+set /p "at_confirm=Продолжить? (Y/N): "
 if /i not "!at_confirm!"=="Y" goto menu
 
 call :remove_service_soft
@@ -316,7 +316,7 @@ set "AT_RESULT=!errorlevel!"
 
 echo.
 if not "!AT_RESULT!"=="0" (
-    if "!AT_RESULT!"=="2" ( echo [РћРЁРР‘РљРђ] РќРё РѕРґРЅР° СЃС‚СЂР°С‚РµРіРёСЏ РЅРµ СЃСЂР°Р±РѕС‚Р°Р»Р°. ) else ( echo [РћРЁРР‘РљРђ] РўРµСЃС‚ Р·Р°РІРµСЂС€РёР»СЃСЏ СЃ РѕС€РёР±РєРѕР№. )
+    if "!AT_RESULT!"=="2" ( echo [ОШИБКА] Ни одна стратегия не сработала. ) else ( echo [ОШИБКА] Тест завершился с ошибкой. )
     pause
     goto menu
 )
@@ -325,27 +325,27 @@ set "BEST="
 for /f "usebackq delims=" %%B in ("!TMPFILE!") do set "BEST=%%B"
 for /f "tokens=* delims=" %%B in ("!BEST!") do set "BEST=%%B"
 
-if not defined BEST ( echo [РћРЁРР‘РљРђ] РќРµ СѓРґР°Р»РѕСЃСЊ РѕРїСЂРµРґРµР»РёС‚СЊ РїРѕР±РµРґРёС‚РµР»СЏ. & pause & goto menu )
+if not defined BEST ( echo [ОШИБКА] Не удалось определить победителя. & pause & goto menu )
 
-echo Р›СѓС‡С€Р°СЏ СЃС‚СЂР°С‚РµРіРёСЏ: !BEST!
-set /p "at_apply=РџСЂРёРјРµРЅРёС‚СЊ РµС‘? (Y/N, РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ Y): "
+echo Лучшая стратегия: !BEST!
+set /p "at_apply=Применить её? (Y/N, по умолчанию Y): "
 if "!at_apply!"=="" set "at_apply=Y"
 if /i not "!at_apply!"=="Y" goto menu
 
 call :apply_strategy_to_general "%~dp0strategies\!BEST!"
-if errorlevel 1 ( echo [РћРЁРР‘РљРђ] РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРёРјРµРЅРёС‚СЊ !BEST!. & pause & goto menu )
+if errorlevel 1 ( echo [ОШИБКА] Не удалось применить !BEST!. & pause & goto menu )
 
 echo.
-echo РЎС‚СЂР°С‚РµРіРёСЏ !BEST! СѓСЃРїРµС€РЅРѕ РїСЂРёРјРµРЅРµРЅР° РІ general.bat ^(СЃ РєРѕРґРѕРј С‚СЂРµСЏ^).
-echo РђРІС‚РѕРјР°С‚РёС‡РµСЃРєР°СЏ РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєР° СЃР»СѓР¶Р±С‹...
+echo Стратегия !BEST! успешно применена в general.bat ^(с кодом трея^).
+echo Автоматическая переустановка службы...
 call :create_service_from_file "%~dp0general.bat"
 if errorlevel 1 (
-    echo [РћРЁРР‘РљРђ] РќРµ СѓРґР°Р»РѕСЃСЊ РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРёС‚СЊ СЃР»СѓР¶Р±Сѓ.
+    echo [ОШИБКА] Не удалось переустановить службу.
     pause
     goto menu
 )
 reg add "HKLM\System\CurrentControlSet\Services\zapret" /v zapret-discord-youtube /t REG_SZ /d "!BEST!" /f
-echo Р“РѕС‚РѕРІРѕ! РЎР»СѓР¶Р±Р° РїРµСЂРµР·Р°РїСѓС‰РµРЅР°, С‚СЂРµР№ Р±СѓРґРµС‚ РґРѕСЃС‚СѓРїРµРЅ.
+echo Готово! Служба перезапущена, трей будет доступен.
 pause
 goto menu
 
@@ -355,7 +355,7 @@ set "gameFlagFile=%~dp0utils\game_filter.enabled"
 set "GameFilterMode=disabled"
 set "GameFilterTCPRange=1024-65535"
 set "GameFilterUDPRange=1024-65535"
-set "GameFilterStatus=РѕС‚РєР»СЋС‡РµРЅ"
+set "GameFilterStatus=отключен"
 set "GameFilter=12"
 set "GameFilterTCP=12"
 set "GameFilterUDP=12"
@@ -374,49 +374,49 @@ if defined ValidatedGameFilterRange set "GameFilterTCPRange=%ValidatedGameFilter
 call :validate_game_filter_range "%GameFilterUDPCandidate%"
 if defined ValidatedGameFilterRange set "GameFilterUDPRange=%ValidatedGameFilterRange%"
 
-if /i "%GameFilterMode%"=="all" ( set "GameFilterStatus=РІРєР»СЋС‡РµРЅ (TCP Рё UDP)" & set "GameFilter=%GameFilterTCPRange%" & set "GameFilterTCP=%GameFilterTCPRange%" & set "GameFilterUDP=%GameFilterUDPRange%" ) else if /i "%GameFilterMode%"=="tcp" ( set "GameFilterStatus=РІРєР»СЋС‡РµРЅ (TCP)" & set "GameFilter=%GameFilterTCPRange%" & set "GameFilterTCP=%GameFilterTCPRange%" & set "GameFilterUDP=12" ) else if /i "%GameFilterMode%"=="udp" ( set "GameFilterStatus=РІРєР»СЋС‡РµРЅ (UDP)" & set "GameFilter=%GameFilterUDPRange%" & set "GameFilterTCP=12" & set "GameFilterUDP=%GameFilterUDPRange%" ) else ( set "GameFilterMode=disabled" )
+if /i "%GameFilterMode%"=="all" ( set "GameFilterStatus=включен (TCP и UDP)" & set "GameFilter=%GameFilterTCPRange%" & set "GameFilterTCP=%GameFilterTCPRange%" & set "GameFilterUDP=%GameFilterUDPRange%" ) else if /i "%GameFilterMode%"=="tcp" ( set "GameFilterStatus=включен (TCP)" & set "GameFilter=%GameFilterTCPRange%" & set "GameFilterTCP=%GameFilterTCPRange%" & set "GameFilterUDP=12" ) else if /i "%GameFilterMode%"=="udp" ( set "GameFilterStatus=включен (UDP)" & set "GameFilter=%GameFilterUDPRange%" & set "GameFilterTCP=12" & set "GameFilterUDP=%GameFilterUDPRange%" ) else ( set "GameFilterMode=disabled" )
 exit /b
 
 :game_switch
 chcp 65001 > nul
 cls
 call :game_switch_status
-echo РќР°СЃС‚СЂРѕР№РєР° Game Filter:
-if "%GameFilterMode%"=="disabled"   (echo   1. * РћС‚РєР»СЋС‡РёС‚СЊ) else        echo   1.   РћС‚РєР»СЋС‡РёС‚СЊ
-if "%GameFilterMode%"=="all"        (echo   2. * TCP Рё UDP) else        echo   2.   TCP Рё UDP
+echo Настройка Game Filter:
+if "%GameFilterMode%"=="disabled"   (echo   1. * Отключить) else        echo   1.   Отключить
+if "%GameFilterMode%"=="all"        (echo   2. * TCP и UDP) else        echo   2.   TCP и UDP
 if "%GameFilterMode%"=="tcp"        (echo   3. * TCP) else              echo   3.   TCP
 if "%GameFilterMode%"=="udp"        (echo   4. * UDP) else              echo   4.   UDP
 echo.
-echo   5. РР·РјРµРЅРёС‚СЊ РґРёР°РїР°Р·РѕРЅ TCP (С‚РµРєСѓС‰РёР№: %GameFilterTCPRange%)
-echo   6. РР·РјРµРЅРёС‚СЊ РґРёР°РїР°Р·РѕРЅ UDP (С‚РµРєСѓС‰РёР№: %GameFilterUDPRange%)
-echo   7. РР·РјРµРЅРёС‚СЊ РѕР±Р°
+echo   5. Изменить диапазон TCP (текущий: %GameFilterTCPRange%)
+echo   6. Изменить диапазон UDP (текущий: %GameFilterUDPRange%)
+echo   7. Изменить оба
 echo.
-echo   0. Р’С‹С…РѕРґ
+echo   0. Выход
 echo.
 set "GameFilterChoice=0"
-set /p "GameFilterChoice=Р’С‹Р±РµСЂРёС‚Рµ РїСѓРЅРєС‚ (0-7, РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ: 0): "
+set /p "GameFilterChoice=Выберите пункт (0-7, по умолчанию: 0): "
 if "%GameFilterChoice%"=="" set "GameFilterChoice=0"
 echo(!GameFilterChoice!| findstr /r /x /c:"[0-7]" >nul
 if errorlevel 1 (
-    echo РќРµРІРµСЂРЅС‹Р№ РІРІРѕРґ.
+    echo Неверный ввод.
     pause
     goto game_switch
 )
 if "%GameFilterChoice%"=="1" ( set "GameFilterMode=disabled" ) else if "%GameFilterChoice%"=="2" ( set "GameFilterMode=all" ) else if "%GameFilterChoice%"=="3" ( set "GameFilterMode=tcp" ) else if "%GameFilterChoice%"=="4" ( set "GameFilterMode=udp" ) else if "%GameFilterChoice%"=="5" ( call :change_game_filter_range tcp ) else if "%GameFilterChoice%"=="6" ( call :change_game_filter_range udp ) else if "%GameFilterChoice%"=="7" ( call :change_game_filter_range all ) else ( goto menu )
 echo.
 call :save_game_filter_settings
-echo РџРµСЂРµР·Р°РїСѓСЃС‚РёС‚Рµ zapret, С‡С‚РѕР±С‹ РїСЂРёРјРµРЅРёС‚СЊ РёР·РјРµРЅРµРЅРёСЏ.
+echo Перезапустите zapret, чтобы применить изменения.
 pause
 goto game_switch
 
 :change_game_filter_range
 set "GameFilterRangeInput="
 echo.
-echo РР·РјРµРЅРµРЅРёРµ РїРѕСЂС‚РѕРІ РґР»СЏ %~1 (РїСЂРёРјРµСЂ: 1024-1934,1936-65535)
-set /p "GameFilterRangeInput=Р’РІРµРґРёС‚Рµ РїРѕСЂС‚С‹/РґРёР°РїР°Р·РѕРЅС‹: "
+echo Изменение портов для %~1 (пример: 1024-1934,1936-65535)
+set /p "GameFilterRangeInput=Введите порты/диапазоны: "
 call :validate_game_filter_range "%GameFilterRangeInput%"
 if not defined ValidatedGameFilterRange (
-    echo РќРµРІРµСЂРЅС‹Р№ РІРІРѕРґ.
+    echo Неверный ввод.
     pause
     goto game_switch
 )
@@ -468,7 +468,7 @@ set "YoutubeWSProfile="
 set "YoutubeWSActions="
 set "YoutubeWSExtra="
 set "YoutubeWSModeCount=0"
-set "YoutubeWSDisplay=РѕС‚РєР»СЋС‡РµРЅ"
+set "YoutubeWSDisplay=отключен"
 if exist "%YoutubeWSFile%" (
     for /f "tokens=2 delims==" %%A in ('findstr /i /r /x /c:"mode=[a-z][a-z0-9-]*" "%YoutubeWSFile%" 2^>nul') do set "YoutubeWSRequestedMode=%%A"
 )
@@ -481,12 +481,12 @@ if not exist "%YoutubeWSFile%" call :save_youtube_ws_settings
 if /i "%YoutubeWSMode%"=="disabled" exit /b 0
 if not exist "%~dp0lua\wssize-compensate.lua" (
     set "YoutubeWSMode=disabled"
-    set "YoutubeWSDisplay=РѕС‚РєР»СЋС‡РµРЅ (РЅРµС‚ Lua)"
+    set "YoutubeWSDisplay=отключен (нет Lua)"
     exit /b 0
 )
 if not exist "%~dp0lua\wssize-retry.lua" (
     set "YoutubeWSMode=disabled"
-    set "YoutubeWSDisplay=РѕС‚РєР»СЋС‡РµРЅ (РЅРµС‚ Lua)"
+    set "YoutubeWSDisplay=отключен (нет Lua)"
     exit /b 0
 )
 set "YoutubeWSOptions=--wf-tcp-empty=1 --ipcache-hostname=1 --lua-init=@"..\lua\wssize-compensate.lua" --lua-init=@"..\lua\wssize-retry.lua""
@@ -501,10 +501,10 @@ if /i not "%YoutubeWSRequestedMode%"=="%~1" exit /b 0
 set "YoutubeWSMode=%~1"
 set "YoutubeWSActions=%~2"
 set "YoutubeWSExtra=%~3"
-if /i "%~1"=="disabled"   set "YoutubeWSDisplay=РѕС‚РєР»СЋС‡РµРЅ"
-if /i "%~1"=="ws-fake"    set "YoutubeWSDisplay=РІРєР»СЋС‡РµРЅ (ws-fake)"
-if /i "%~1"=="ws-disorder" set "YoutubeWSDisplay=РІРєР»СЋС‡РµРЅ (ws-disorder)"
-if /i "%~1"=="ws-disorder2" set "YoutubeWSDisplay=РІРєР»СЋС‡РµРЅ (ws-disorder2)"
+if /i "%~1"=="disabled"   set "YoutubeWSDisplay=отключен"
+if /i "%~1"=="ws-fake"    set "YoutubeWSDisplay=включен (ws-fake)"
+if /i "%~1"=="ws-disorder" set "YoutubeWSDisplay=включен (ws-disorder)"
+if /i "%~1"=="ws-disorder2" set "YoutubeWSDisplay=включен (ws-disorder2)"
 exit /b 0
 
 :youtube_ws_switch
@@ -514,18 +514,18 @@ echo   YouTube WS [!YoutubeWSDisplay!]
 echo.
 for /l %%N in (1,1,!YoutubeWSModeCount!) do (
     set "mode_name=!YoutubeWSMode%%N!"
-    if "!mode_name!"=="disabled" set "mode_name=РѕС‚РєР»СЋС‡РµРЅ"
+    if "!mode_name!"=="disabled" set "mode_name=отключен"
     echo   %%N. !mode_name!
 )
-echo   0. РќР°Р·Р°Рґ
+echo   0. Назад
 echo.
 set "YoutubeWSChoice="
-set /p "YoutubeWSChoice=Р’С‹Р±РµСЂРёС‚Рµ РїСѓРЅРєС‚ (0-!YoutubeWSModeCount!, РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ: 0): "
+set /p "YoutubeWSChoice=Выберите пункт (0-!YoutubeWSModeCount!, по умолчанию: 0): "
 set "YoutubeWSMode="
 for /l %%N in (1,1,!YoutubeWSModeCount!) do if "!YoutubeWSChoice!"=="%%N" set "YoutubeWSMode=!YoutubeWSMode%%N!"
 if not defined YoutubeWSMode goto menu
 call :save_youtube_ws_settings
-if errorlevel 1 ( echo РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ РЅР°СЃС‚СЂРѕР№РєРё YouTube WS ) else ( echo РџРµСЂРµР·Р°РїСѓСЃС‚РёС‚Рµ СЃС‚СЂР°С‚РµРіРёСЋ РёР»Рё РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРёС‚Рµ СЃР»СѓР¶Р±Сѓ, С‡С‚РѕР±С‹ РїСЂРёРјРµРЅРёС‚СЊ РёР·РјРµРЅРµРЅРёСЏ )
+if errorlevel 1 ( echo Не удалось сохранить настройки YouTube WS ) else ( echo Перезапустите стратегию или переустановите службу, чтобы применить изменения )
 pause
 goto menu
 
@@ -536,13 +536,13 @@ exit /b 0
 :: CHECK UPDATES SWITCH =================
 :check_updates_switch_status
 set "checkUpdatesFlag=%~dp0utils\check_updates.enabled"
-if exist "%checkUpdatesFlag%" ( set "CheckUpdatesStatus=РІРєР»СЋС‡РµРЅР°" ) else ( set "CheckUpdatesStatus=РѕС‚РєР»СЋС‡РµРЅР°" )
+if exist "%checkUpdatesFlag%" ( set "CheckUpdatesStatus=включена" ) else ( set "CheckUpdatesStatus=отключена" )
 exit /b
 
 :check_updates_switch
 chcp 65001 > nul
 cls
-if not exist "%checkUpdatesFlag%" ( echo Р’РєР»СЋС‡Р°СЋ Р°РІС‚РѕРїСЂРѕРІРµСЂРєСѓ... & echo ENABLED > "%checkUpdatesFlag%" ) else ( echo РћС‚РєР»СЋС‡Р°СЋ Р°РІС‚РѕРїСЂРѕРІРµСЂРєСѓ... & del /f /q "%checkUpdatesFlag%" )
+if not exist "%checkUpdatesFlag%" ( echo Включаю автопроверку... & echo ENABLED > "%checkUpdatesFlag%" ) else ( echo Отключаю автопроверку... & del /f /q "%checkUpdatesFlag%" )
 pause
 goto menu
 
@@ -556,47 +556,47 @@ set "fake_type="
 set "fake_number="
 set "discord_hash="
 set "game_hash="
-set "current_discord_fake=(РЅРµ РЅР°Р№РґРµРЅ)"
-set "current_game_fake=(РЅРµ РЅР°Р№РґРµРЅ)"
-if not exist "%BIN_PATH%" ( echo РћС€РёР±РєР°: РїР°РїРєР° bin РЅРµ РЅР°Р№РґРµРЅР°. & pause & goto menu )
+set "current_discord_fake=(не найден)"
+set "current_game_fake=(не найден)"
+if not exist "%BIN_PATH%" ( echo Ошибка: папка bin не найдена. & pause & goto menu )
 pushd "%BIN_PATH%"
 for /f "tokens=1,2,3 delims=|" %%A in ('powershell -NoProfile -Command "foreach ($item in @(@{Name='ACTIVE_DISCORD_UDP.bin'; Label='ACTIVE_DISCORD'},@{Name='ACTIVE_GAME_UDP.bin'; Label='ACTIVE_GAME'})) { if (Test-Path -LiteralPath $item.Name) { Write-Output ($item.Label + [char]124 + $item.Label + [char]124 + (Get-FileHash -LiteralPath $item.Name -Algorithm SHA256).Hash) } }; $files = @(Get-ChildItem -LiteralPath . -File -Filter '*.bin'); foreach ($file in $files) { if ($file.BaseName -notlike 'ACTIVE_*') { Write-Output ('FAKE' + [char]124 + $file.BaseName + [char]124 + (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash) } }"') do (
     if "%%A"=="ACTIVE_DISCORD" ( set "discord_hash=%%C" ) else if "%%A"=="ACTIVE_GAME" ( set "game_hash=%%C" ) else if "%%A"=="FAKE" ( set /a fake_count+=1 & set "fake_file!fake_count!=%BIN_PATH%%%B.bin" & set "fake_name!fake_count!=%%B" & set "fake_hash!fake_count!=%%C" )
 )
 popd
-if !fake_count! EQU 0 ( echo Р’ РїР°РїРєРµ bin РЅРµ РЅР°Р№РґРµРЅС‹ С„Р°Р№Р»С‹ .bin. & pause & goto menu )
+if !fake_count! EQU 0 ( echo В папке bin не найдены файлы .bin. & pause & goto menu )
 for /l %%N in (1,1,!fake_count!) do (
     if defined discord_hash if /i "!fake_hash%%N!"=="!discord_hash!" set "current_discord_fake=!fake_name%%N!"
     if defined game_hash if /i "!fake_hash%%N!"=="!game_hash!" set "current_game_fake=!fake_name%%N!"
 )
 :replace_active_fakes_prompt
 echo.
-echo Р’РІРµРґРёС‚Рµ РЅРѕРјРµСЂ С‚РёРїР° С„РµР№РєР° Рё РЅРѕРјРµСЂ С„Р°Р№Р»Р°-С„РµР№РєР°.
-echo РџСЂРёРјРµСЂ: 1 4 (Р·Р°РјРµРЅСЏРµС‚ Discord UDP РЅР° С„РµР№Рє РїРѕРґ РЅРѕРјРµСЂРѕРј 4)
+echo Введите номер типа фейка и номер файла-фейка.
+echo Пример: 1 4 (заменяет Discord UDP на фейк под номером 4)
 echo.
-echo   1. Discord UDP     (С‚РµРєСѓС‰РёР№: !current_discord_fake!)
-echo   2. GameFilter UDP  (С‚РµРєСѓС‰РёР№: !current_game_fake!)
+echo   1. Discord UDP     (текущий: !current_discord_fake!)
+echo   2. GameFilter UDP  (текущий: !current_game_fake!)
 echo.
 for /l %%N in (1,1,!fake_count!) do echo   %%N. !fake_name%%N!
 echo.
-echo   0. РќР°Р·Р°Рґ (РёР»Рё РЅР°Р¶РјРёС‚Рµ Enter)
+echo   0. Назад (или нажмите Enter)
 echo.
 set "replace_choice="
-set /p "replace_choice=Р’РІРµРґРёС‚Рµ РІС‹Р±РѕСЂ: "
+set /p "replace_choice=Введите выбор: "
 if not defined replace_choice goto menu
 if "!replace_choice!"=="0" goto menu
 set "active_file="
 set "fake_type="
 set "fake_number="
 for /f "tokens=1,2" %%A in ("!replace_choice!") do ( set "fake_type=%%A" & set "fake_number=%%B" )
-if "!fake_type!"=="1" ( set "active_file=%BIN_PATH%ACTIVE_DISCORD_UDP.bin" ) else if "!fake_type!"=="2" ( set "active_file=%BIN_PATH%ACTIVE_GAME_UDP.bin" ) else ( echo РќРµРІРµСЂРЅС‹Р№ С‚РёРї С„РµР№РєР°. & pause & cls & goto replace_active_fakes_prompt )
+if "!fake_type!"=="1" ( set "active_file=%BIN_PATH%ACTIVE_DISCORD_UDP.bin" ) else if "!fake_type!"=="2" ( set "active_file=%BIN_PATH%ACTIVE_GAME_UDP.bin" ) else ( echo Неверный тип фейка. & pause & cls & goto replace_active_fakes_prompt )
 set "source_file="
 for /l %%N in (1,1,!fake_count!) do if "%%N"=="!fake_number!" set "source_file=!fake_file%%N!"
-if not defined source_file ( echo РќРµРІРµСЂРЅС‹Р№ РЅРѕРјРµСЂ С„Р°Р№Р»Р°. & pause & cls & goto replace_active_fakes_prompt )
+if not defined source_file ( echo Неверный номер файла. & pause & cls & goto replace_active_fakes_prompt )
 del /f /q "!active_file!" >nul 2>&1
 copy /y "!source_file!" "!active_file!" >nul
-if errorlevel 1 ( echo РћС€РёР±РєР° Р·Р°РјРµРЅС‹ Р°РєС‚РёРІРЅРѕРіРѕ С„РµР№РєР°. ) else (
-    echo РђРєС‚РёРІРЅС‹Р№ С„РµР№Рє СѓСЃРїРµС€РЅРѕ Р·Р°РјРµРЅРµРЅ.
+if errorlevel 1 ( echo Ошибка замены активного фейка. ) else (
+    echo Активный фейк успешно заменен.
     for /l %%N in (1,1,!fake_count!) do if "%%N"=="!fake_number!" ( if "!fake_type!"=="1" set "current_discord_fake=!fake_name%%N!" & if "!fake_type!"=="2" set "current_game_fake=!fake_name%%N!" )
 )
 pause
@@ -608,9 +608,9 @@ goto replace_active_fakes_prompt
 set "listFile=%~dp0lists\ipset-all.txt"
 set "lineCount=0"
 if exist "%listFile%" ( for /f %%i in ('type "%listFile%" 2^>nul ^| find /c /v ""') do set "lineCount=%%i" )
-if !lineCount!==0 ( set "IPsetStatus=Р»СЋР±РѕР№" ) else (
+if !lineCount!==0 ( set "IPsetStatus=любой" ) else (
     findstr /C:"203.0.113.113/32" "%listFile%" >nul
-    if !errorlevel!==0 ( set "IPsetStatus=РѕС‚РєР»СЋС‡РµРЅ" ) else ( set "IPsetStatus=Р·Р°РіСЂСѓР¶РµРЅ" )
+    if !errorlevel!==0 ( set "IPsetStatus=отключен" ) else ( set "IPsetStatus=загружен" )
 )
 exit /b
 
@@ -619,27 +619,27 @@ chcp 65001 > nul
 cls
 set "listFile=%~dp0lists\ipset-all.txt"
 set "backupFile=%listFile%.backup"
-if "%IPsetStatus%"=="Р·Р°РіСЂСѓР¶РµРЅ" (
-    echo РџРµСЂРµРєР»СЋС‡РµРЅРёРµ РІ "РѕС‚РєР»СЋС‡С‘РЅ"...
+if "%IPsetStatus%"=="загружен" (
+    echo Переключение в "отключён"...
     if not exist "%backupFile%" ( 
         ren "%listFile%" "ipset-all.txt.backup"
-        if errorlevel 1 ( echo РћС€РёР±РєР° РїРµСЂРµРёРјРµРЅРѕРІР°РЅРёСЏ. & pause & goto menu )
+        if errorlevel 1 ( echo Ошибка переименования. & pause & goto menu )
     ) else ( 
         del /f /q "%backupFile%"
         ren "%listFile%" "ipset-all.txt.backup"
-        if errorlevel 1 ( echo РћС€РёР±РєР° РїРµСЂРµРёРјРµРЅРѕРІР°РЅРёСЏ. & pause & goto menu )
+        if errorlevel 1 ( echo Ошибка переименования. & pause & goto menu )
     )
     >"%listFile%" echo 203.0.113.113/32
-) else if "%IPsetStatus%"=="РѕС‚РєР»СЋС‡РµРЅ" (
-    echo РџРµСЂРµРєР»СЋС‡РµРЅРёРµ РІ "Р»СЋР±РѕР№"...
+) else if "%IPsetStatus%"=="отключен" (
+    echo Переключение в "любой"...
     >"%listFile%" ( rem Creating empty file )
-) else if "%IPsetStatus%"=="Р»СЋР±РѕР№" (
-    echo РџРµСЂРµРєР»СЋС‡РµРЅРёРµ РІ "Р·Р°РіСЂСѓР¶РµРЅ"...
+) else if "%IPsetStatus%"=="любой" (
+    echo Переключение в "загружен"...
     if exist "%backupFile%" ( 
         del /f /q "%listFile%"
         ren "%backupFile%" "ipset-all.txt"
-        if errorlevel 1 ( echo РћС€РёР±РєР° РїРµСЂРµРёРјРµРЅРѕРІР°РЅРёСЏ. & pause & goto menu )
-    ) else ( echo РћС€РёР±РєР°: РЅРµС‚ Р±СЌРєР°РїР°. РЎРЅР°С‡Р°Р»Р° РѕР±РЅРѕРІРёС‚Рµ СЃРїРёСЃРѕРє. & pause & goto menu )
+        if errorlevel 1 ( echo Ошибка переименования. & pause & goto menu )
+    ) else ( echo Ошибка: нет бэкапа. Сначала обновите список. & pause & goto menu )
 )
 pause
 goto menu
@@ -657,14 +657,14 @@ if exist "%listFile%" (
     findstr /C:"203.0.113.113/32" "%listFile%" >nul && (
         if exist "%backupFile%" (
             set "targetFile=%backupFile%"
-            echo РўРµРєСѓС‰РёР№ СЂРµР¶РёРј: "РѕС‚РєР»СЋС‡С‘РЅ". РћР±РЅРѕРІР»СЏСЋ Р±СЌРєР°Рї.
+            echo Текущий режим: "отключён". Обновляю бэкап.
         ) else (
-            echo РўРµРєСѓС‰РёР№ СЂРµР¶РёРј: "РѕС‚РєР»СЋС‡С‘РЅ", РЅРѕ Р±СЌРєР°РїР° РЅРµС‚. РћР±РЅРѕРІР»СЏСЋ РѕСЃРЅРѕРІРЅРѕР№ С„Р°Р№Р».
+            echo Текущий режим: "отключён", но бэкапа нет. Обновляю основной файл.
         )
     )
 )
 
-echo РћР±РЅРѕРІР»РµРЅРёРµ ipset-all...
+echo Обновление ipset-all...
 
 if exist "%SystemRoot%\System32\curl.exe" (
     curl --version | find "libcurl/7" >nul
@@ -678,16 +678,16 @@ if exist "%SystemRoot%\System32\curl.exe" (
 )
 
 if not exist "!targetFile!" (
-    echo [РћРЁРР‘РљРђ] Р¤Р°Р№Р» РЅРµ Р±С‹Р» СЃРѕР·РґР°РЅ.
+    echo [ОШИБКА] Файл не был создан.
     pause
     goto menu
 )
 
 for %%A in ("!targetFile!") do (
     if %%~zA LSS 1000 (
-        echo Р¤Р°Р№Р» СЃР»РёС€РєРѕРј РјР°Р»РµРЅСЊРєРёР№: %%~zA Р±Р°Р№С‚.
+        echo Файл слишком маленький: %%~zA байт.
     ) else (
-        echo Р“РѕС‚РѕРІРѕ: %%~zA Р±Р°Р№С‚.
+        echo Готово: %%~zA байт.
     )
 )
 
@@ -708,7 +708,7 @@ if exist "%tempFile%" del /f /q "%tempFile%"
 
 set "cacheBuster=%RANDOM%%RANDOM%%RANDOM%"
 set "requestUrl=%hostsUrl%?t=%cacheBuster%"
-echo РџСЂРѕРІРµСЂРєР° С„Р°Р№Р»Р° hosts...
+echo Проверка файла hosts...
 
 if exist "%SystemRoot%\System32\curl.exe" (
     curl -L -s -f -o "%tempFile%" "%requestUrl%"
@@ -721,7 +721,7 @@ if exist "%SystemRoot%\System32\curl.exe" (
 )
 
 if not exist "%tempFile%" (
-    echo РќРµ СѓРґР°Р»РѕСЃСЊ СЃРєР°С‡Р°С‚СЊ С„Р°Р№Р» hosts.
+    echo Не удалось скачать файл hosts.
     pause
     goto menu
 )
@@ -737,9 +737,9 @@ for /f "usebackq delims=" %%a in ("%tempFile%") do (
 >nul 2>&1 findstr /C:"!lastLine!" "%hostsFile%" || set "needsUpdate=1"
 
 if "%needsUpdate%"=="1" (
-    echo Р¤Р°Р№Р» hosts С‚СЂРµР±СѓРµС‚ РѕР±РЅРѕРІР»РµРЅРёСЏ.
-    echo Р‘СѓРґСѓС‚ РґРѕР±Р°РІР»РµРЅС‹ Р·Р°РїРёСЃРё Telegram РёР· СЃРїРёСЃРєР° Flowseal.
-    set /p "do_hosts=РћР±РЅРѕРІРёС‚СЊ hosts Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё? [Y/n]: "
+    echo Файл hosts требует обновления.
+    echo Будут добавлены записи Telegram из списка Flowseal.
+    set /p "do_hosts=Обновить hosts автоматически? [Y/n]: "
     if /i "!do_hosts!"=="n" (
         start notepad "%tempFile%"
         explorer /select,"%hostsFile%"
@@ -762,14 +762,14 @@ if "%needsUpdate%"=="1" (
         "ipconfig /flushdns | Out-Null"
 
     if errorlevel 1 (
-        echo [РћРЁРР‘РљРђ] РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ hosts. РћС‚РєСЂС‹РІР°СЋ РІСЂСѓС‡РЅСѓСЋ.
+        echo [ОШИБКА] Не удалось обновить hosts. Открываю вручную.
         start notepad "%tempFile%"
         explorer /select,"%hostsFile%"
     ) else (
-        echo hosts РѕР±РЅРѕРІР»С‘РЅ, DNS-РєРµС€ СЃР±СЂРѕС€РµРЅ.
+        echo hosts обновлён, DNS-кеш сброшен.
     )
 ) else (
-    echo Р¤Р°Р№Р» hosts Р°РєС‚СѓР°Р»РµРЅ.
+    echo Файл hosts актуален.
 )
 
 :hosts_done
@@ -788,7 +788,7 @@ set "GITHUB_DOWNLOAD_URL=https://github.com/VNR121/ZapretRKN/releases/latest"
 set "VER_TMP=%TEMP%\zapret_version_check.txt"
 if exist "!VER_TMP!" del /f /q "!VER_TMP!" >nul 2>&1
 
-echo РџСЂРѕРІРµСЂРєР° РѕР±РЅРѕРІР»РµРЅРёР№...
+echo Проверка обновлений...
 
 if exist "%SystemRoot%\System32\curl.exe" goto scu_curl
 goto scu_ps
@@ -810,22 +810,22 @@ if exist "!VER_TMP!" (
 )
 
 if not defined GITHUB_VERSION (
-    echo Р’РЅРёРјР°РЅРёРµ: РЅРµ СѓРґР°Р»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ РїРѕСЃР»РµРґРЅСЋСЋ РІРµСЂСЃРёСЋ.
+    echo Внимание: не удалось получить последнюю версию.
     if /i "%~1"=="soft" ( endlocal & exit /b 0 )
     pause
     endlocal & goto menu
 )
 
 if /i "!LOCAL_VERSION!"=="!GITHUB_VERSION!" (
-    echo РЈСЃС‚Р°РЅРѕРІР»РµРЅР° РїРѕСЃР»РµРґРЅСЏСЏ РІРµСЂСЃРёСЏ: !LOCAL_VERSION!
+    echo Установлена последняя версия: !LOCAL_VERSION!
     if /i "%~1"=="soft" ( endlocal & exit /b 0 )
     pause
     endlocal & goto menu
 )
 
-echo Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ: !GITHUB_VERSION!
-echo РЎС‚СЂР°РЅРёС†Р° СЂРµР»РёР·Р°: %GITHUB_RELEASE_URL%!GITHUB_VERSION!
-echo РћС‚РєСЂС‹РІР°СЋ СЃС‚СЂР°РЅРёС†Сѓ Р·Р°РіСЂСѓР·РєРё...
+echo Доступна новая версия: !GITHUB_VERSION!
+echo Страница релиза: %GITHUB_RELEASE_URL%!GITHUB_VERSION!
+echo Открываю страницу загрузки...
 start "" "%GITHUB_DOWNLOAD_URL%"
 if /i "%~1"=="soft" ( endlocal & exit /b 0 )
 pause
@@ -835,23 +835,23 @@ endlocal & goto menu
 :service_diagnostics
 chcp 65001 > nul
 cls
-echo Zapret СѓСЃС‚Р°РЅРѕРІР»РµРЅ РІ: '%~dp0'
+echo Zapret установлен в: '%~dp0'
 echo.
 sc query BFE | findstr /I "RUNNING" > nul
-if !errorlevel!==0 ( echo [OK] Base Filtering Engine СЂР°Р±РѕС‚Р°РµС‚ ) else ( echo [X] Base Filtering Engine РЅРµ Р·Р°РїСѓС‰РµРЅ )
+if !errorlevel!==0 ( echo [OK] Base Filtering Engine работает ) else ( echo [X] Base Filtering Engine не запущен )
 echo.
 netsh interface tcp show global | findstr /i "timestamps" | findstr /i "enabled" > nul
-if !errorlevel!==0 ( echo [OK] TCP timestamps РІРєР»СЋС‡РµРЅС‹ ) else ( netsh interface tcp set global timestamps=enabled > nul 2>&1 & echo [OK] TCP timestamps РІРєР»СЋС‡РµРЅС‹ )
+if !errorlevel!==0 ( echo [OK] TCP timestamps включены ) else ( netsh interface tcp set global timestamps=enabled > nul 2>&1 & echo [OK] TCP timestamps включены )
 echo.
 tasklist /FI "IMAGENAME eq AdguardSvc.exe" | find /I "AdguardSvc.exe" > nul
-if !errorlevel!==0 ( echo [X] РћР±РЅР°СЂСѓР¶РµРЅ РїСЂРѕС†РµСЃСЃ Adguard ) else ( echo [OK] Adguard РЅРµ РѕР±РЅР°СЂСѓР¶РµРЅ )
+if !errorlevel!==0 ( echo [X] Обнаружен процесс Adguard ) else ( echo [OK] Adguard не обнаружен )
 echo.
 sc query | findstr /I "Killer" > nul
-if !errorlevel!==0 ( echo [X] РћР±РЅР°СЂСѓР¶РµРЅС‹ СЃР»СѓР¶Р±С‹ Killer ) else ( echo [OK] РЎР»СѓР¶Р±С‹ Killer РЅРµ РѕР±РЅР°СЂСѓР¶РµРЅС‹ )
+if !errorlevel!==0 ( echo [X] Обнаружены службы Killer ) else ( echo [OK] Службы Killer не обнаружены )
 echo.
 set "DIAG_PATH=%~dp0"
 powershell -NoProfile -Command "if ($env:DIAG_PATH -match '[\u0430-\u044F\u0410-\u042F\u0451\u0401]') { exit 0 } else { exit 1 }"
-if !errorlevel!==0 ( echo [X] РџСѓС‚СЊ СЃРѕРґРµСЂР¶РёС‚ РєРёСЂРёР»Р»РёС†Сѓ ) else ( echo [OK] РџСѓС‚СЊ Р±РµР· РєРёСЂРёР»Р»РёС†С‹ )
+if !errorlevel!==0 ( echo [X] Путь содержит кириллицу ) else ( echo [OK] Путь без кириллицы )
 echo.
 pause
 goto menu
@@ -861,15 +861,15 @@ goto menu
 chcp 65001 >nul
 cls
 powershell -NoProfile -Command "if ($PSVersionTable -and $PSVersionTable.PSVersion -and $PSVersionTable.PSVersion.Major -ge 3) { exit 0 } else { exit 1 }" >nul 2>&1
-if %errorlevel% neq 0 ( echo РўСЂРµР±СѓРµС‚СЃСЏ PowerShell 3.0 РёР»Рё РЅРѕРІРµРµ. & pause & goto menu )
-echo Р—Р°РїСѓСЃРє С‚РµСЃС‚РѕРІ РєРѕРЅС„РёРіСѓСЂР°С†РёРё РІ РѕРєРЅРµ PowerShell...
+if %errorlevel% neq 0 ( echo Требуется PowerShell 3.0 или новее. & pause & goto menu )
+echo Запуск тестов конфигурации в окне PowerShell...
 start "" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0utils\testzapret.ps1"
 pause
 goto menu
 
 :get_strategy_name
 set "CurrentStrategy="
-for /f "tokens=2*" %%A in ('reg query "HKLM\System\CurrentControlSet\Services\zapret" /v zapret-discord-youtube 2^>nul') do set "CurrentStrategy=РЎС‚СЂР°С‚РµРіРёСЏ: %%B"
-if not defined CurrentStrategy set "CurrentStrategy=РЎС‚СЂР°С‚РµРіРёСЏ: РЅРµ РѕРїСЂРµРґРµР»РµРЅР°"
+for /f "tokens=2*" %%A in ('reg query "HKLM\System\CurrentControlSet\Services\zapret" /v zapret-discord-youtube 2^>nul') do set "CurrentStrategy=Стратегия: %%B"
+if not defined CurrentStrategy set "CurrentStrategy=Стратегия: не определена"
 exit /b
 
